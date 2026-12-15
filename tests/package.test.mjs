@@ -7,14 +7,28 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import engine from '../packages/engine/package.json' with { type: 'json' };
 
+const name = engine.name.replace(/^@/, '').replace('/', '-');
+const tarball = fileURLToPath(new URL(`../build/${name}-${engine.version}.tgz`, import.meta.url));
+
+test('the npm tarball contains only Engine code, notices and its generated runtime', () => {
+  const paths = execFileSync('tar', ['-tzf', tarball], { encoding: 'utf8' }).trim().split('\n');
+  const packageFiles = new Set([
+    'package.json', 'README.md', 'DISCLAIMER.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
+    'build/firmware/manifest.json', 'build/firmware/s9ke.wasm'
+  ]);
+  const source = /^(?:compiler|rom\/sn95303|vm\/s9ke)\/(?:[-a-z0-9_]+\/)*[-a-z0-9_.]+\.(?:js|mjs|ts|mts|c|h|inc)$/i;
+  const outOfScope = paths.filter(path => {
+    if (!path.startsWith('package/')) return true;
+    const file = path.slice('package/'.length);
+    return !packageFiles.has(file) && !source.test(file);
+  });
+  assert.deepEqual(outOfScope, [], 'Unexpected release files');
+  assert.ok(paths.includes('package/build/firmware/s9ke.wasm'));
+});
+
 test('the npm tarball can execute S9KE instructions from a clean install', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'inkwing-engine-package-'));
   try {
-    const name = engine.name.replace(/^@/, '').replace('/', '-');
-    const tarball = fileURLToPath(new URL(`../build/${name}-${engine.version}.tgz`, import.meta.url));
-    const members = execFileSync('tar', ['-tzf', tarball], { encoding: 'utf8' }).trim().split('\n');
-    assert.deepEqual(members.filter(path => /\.(bin|rom|chp|wasm|zip|rar|bnl)$/i.test(path)),
-      ['package/build/firmware/s9ke.wasm']);
     await writeFile(join(directory, 'package.json'), '{"private":true}\n');
     execFileSync('npm', ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', tarball], {
       cwd: directory
