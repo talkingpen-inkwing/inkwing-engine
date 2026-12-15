@@ -35,7 +35,7 @@ static const uint8_t idxreg[4]={2,3,0x13,0x14};
 static const uint8_t bankreg[4]={0x0e,0x0f,0x1a,0x1b};
 static const uint8_t yreg[4]={4,5,2,3};
 static void fail(uint32_t why,uint32_t addr){if(!status){status=why;fault_addr=addr;}}
-#include "s9-v62-loop.inc"
+#include "s9-loop-control.inc"
 static void event(uint32_t kind,uint32_t addr,uint32_t value,uint32_t a,uint32_t b,uint32_t c){
  uint32_t *e=events[event_count++%EVENT_CAP];e[0]=steps;e[1]=last_pc;e[2]=kind;e[3]=addr;e[4]=value;e[5]=a;e[6]=b;e[7]=c;
 }
@@ -82,7 +82,7 @@ static uint16_t io_read(uint32_t a){
 static void io_write(uint32_t a,uint16_t v){
  a&=127;io_writes++;
  if(onwrite && onwrite(S9_IO,a,v))return;
- if((a==0x15 || a==0x16) && v62_loop_guard_transfer(last_pc))return;
+ if((a==0x15 || a==0x16) && loop_control_guard_transfer(last_pc))return;
  if(a==0x15){pc=((uint32_t)(v&255)<<16)|(pc&65535);return;}
  if(a==0x16){pc=(pc&0xff0000u)|v;return;}
  if(a==0x3a){io[a]=(uint16_t)((v<<8)|(v>>8));return;}
@@ -122,7 +122,7 @@ static void dma1(void){
 }
 
 static void dma2(void){
- /* Physical v62 low-WRAM probe: F133=4 transfers five words. */
+ /* Hardware-qualified N-1 length: F133=4 transfers five words. */
  uint32_t n=(((ram[0xf134]&3u)<<16)|ram[0xf133])+1u,src=ram[0xf132],dst=ram[0xf135];
  if(n>0x4000){fail(S9_UNSUPPORTED,0xf134);return;}
  for(uint32_t i=0;i<n && !status;i++)program_write(dst+i,ram_read(src+i));
@@ -158,7 +158,7 @@ static uint32_t indirect_addr(unsigned idx,enum indirect_access access){
 }
 static void modify_index(unsigned idx,unsigned mod,enum indirect_access access){
  uint32_t old=io[idxreg[idx]];
- /* Guide p24 and v62 DM captures: M2 is a literal +1 postmodify. */
+ /* Guide p24 and hardware DM captures: M2 is a literal +1 postmodify. */
  int32_t delta=access==INDIRECT_DM && mod==2?1:(int16_t)io[4+(idx&1)*4+mod];
  int32_t sum=(int32_t)old+delta;
  io[idxreg[idx]]=(uint16_t)sum;
@@ -199,7 +199,7 @@ static uint16_t arithmetic(uint16_t a,uint16_t b,unsigned op){
 }
 static int condition(unsigned c){
  uint16_t f=io[0];int neg=!!(f&NF);
- /* v62 JLT uses sign XOR arithmetic overflow. The research feature still
+ /* Hardware-qualified JLT uses sign XOR arithmetic overflow. The research feature still
   * selects that rule for the other signed branch conditions. */
  if(c==4 || (features&S9_SIGNED_BRANCH_XOR_OVERFLOW))neg^=!!(f&AV);
  switch(c){case 0:return !!(f&ZF);case 1:return !(f&ZF);case 2:return !neg&&!(f&ZF);case 3:return !neg;
@@ -213,7 +213,7 @@ static uint16_t shift_value(uint16_t v,unsigned type,unsigned n,int immediate){
  if(!n){io[0x3f]=0;flags_alu(v,!!(io[0]&CF),0);return v;}
  uint32_t out,ext;int carry=0,ov=0;
  if(type==1){out=(uint32_t)v<<n;ext=out>>16;carry=(out>>16)&1;
-  /* v62 captures for immediate SL by 1 and 8 do not set AV from signed range. */
+  /* Hardware captures for immediate SL by 1 and 8 do not set AV from signed range. */
   if(!immediate || (n!=1 && n!=8)){
    int32_t sv=(int32_t)(int16_t)v*(int32_t)(1u<<n);ov=sv>32767||sv<-32768;
   }
@@ -232,7 +232,7 @@ static void mac(uint16_t op){
   switch(op){
   case 0xf000:case 0xf001:case 0xf100:case 0xf200:break;
   case 0xf080:case 0xf580:
-   /* v62 USB captures qualify two low-WRAM pairs and unit linear steps.
+   /* Hardware captures qualify two low-WRAM pairs and unit linear steps.
     * Both lanes receive the Iy2 word here; other address pairs are unmeasured. */
    if(io[0x1e]<0x0d20 || io[0x1e]>0x0d21 || io[0x1f]!=io[0x1e]+4 ||
       io[0x2c]!=1 || io[0x2e]!=1){fail(S9_UNSUPPORTED,last_pc);return;}
@@ -254,7 +254,7 @@ static void mac(uint16_t op){
  else if(op&0x80){static const uint8_t dr[4]={0,1,4,5};r[dr[(op>>2)&3]]=indirect_read((op>>6)&1,(op>>4)&3,INDIRECT_PARALLEL);}
 }
 void s9_reset(uint32_t entry){
- s9_delay_accel_reset_stats();v62_loop_reset();
+ loop_control_reset();
  zero(ram,sizeof(ram));zero(pram,sizeof(pram));zero(pram_valid,sizeof(pram_valid));zero(io,sizeof(io));zero(r,sizeof(r));
  pc=entry&0xffffffu;status=steps=last_pc=last_op=fault_addr=0;
  io_reads=io_writes=dmas=pcm_count=trace_count=active_groups=event_count=0;last_group=0xffffffffu;
@@ -291,8 +291,8 @@ uint32_t s9_get(uint32_t f){
  case 6:return io_reads;case 7:return io_writes;case 8:return dmas;case 9:return pcm_count;case 10:return trace_count;
  case 11:return features;case 12:return break_pc;case 13:return last_group;case 14:return active_groups;case 15:return rom_audit_mask;case 24:return sar_value;case 25:return event_count;default:return 0;}
 }
-void s9_set(uint32_t f,uint32_t v){if(f>=16&&f<24)r[f-16]=(uint16_t)v;else if(f==0){v&=0xffffffu;if(v==pc || !v62_loop_guard_transfer(pc))pc=v;}else if(f==11)features=v;else if(f==12)break_pc=v;else if(f==24)sar_value=(uint16_t)v;}
-uint32_t s9_v62_loop_guard_irq(void){return (uint32_t)v62_loop_guard_transfer(pc);}
+void s9_set(uint32_t f,uint32_t v){if(f>=16&&f<24)r[f-16]=(uint16_t)v;else if(f==0){v&=0xffffffu;if(v==pc || !loop_control_guard_transfer(pc))pc=v;}else if(f==11)features=v;else if(f==12)break_pc=v;else if(f==24)sar_value=(uint16_t)v;}
+uint32_t s9_loop_guard_irq(void){return (uint32_t)loop_control_guard_transfer(pc);}
 void s9_clear_status(void){status=0;fault_addr=0;}
 void s9_set_hooks(s9_read_hook rd,s9_write_hook wr){onread=rd;onwrite=wr;}
 static int writable_program_range(uint32_t dst,uint32_t n){
@@ -340,7 +340,7 @@ uint32_t s9_step(void){
  unsigned hi=w>>8,lo=w&255,reg=hi&7;
  if(w<0x8000){
   uint16_t sp=io[0x18];push((uint16_t)pc);
-  if(!status && v62_loop_active())v62_loop_call(sp,pc);
+  if(!status && loop_control_active())loop_control_call(sp,pc);
   pc=((features&S9_SHORT_CALL_BANK)?(pc&0xff0000u):0)|(w&0x7fff);
  }
  else if((w&0xf000)==0x8000){int32_t off=(w&0x800)?(int32_t)(w&0xfff)-4096:(int32_t)(w&0xfff);pc=(pc+off)&0xffffffu;}
@@ -355,13 +355,13 @@ uint32_t s9_step(void){
   uint16_t x=r[(lo>>5)&3],y=r[yreg[lo&3]],out;
   if(!(lo&0x80)){out=arithmetic(x,y,(lo>>2)&7);indirect_write(hi&1,(hi>>1)&3,out,INDIRECT_PARALLEL);}
   else if(!(lo&4)){unsigned logic=(lo>>3)&3;switch(logic){case 0:out=x&y;break;case 1:out=x|y;break;case 2:out=x^y;break;default:out=(uint16_t)~x;}
-   /* v62 OR/XOR AV is operand-order sensitive; it is not the result sign. */
+   /* Hardware-qualified OR/XOR AV is operand-order sensitive; it is not the result sign. */
    flags_alu(out,0,(logic==1 || logic==2) && (x&0x8000) && !(y&0x8000));r[reg]=out;
   }else{
    unsigned bit=((hi&6)<<1)|((lo>>5)&3);uint16_t mask=(uint16_t)(1u<<bit);
    int overflow=0;
    switch((lo>>3)&3){case 0:out=y&~mask;break;
-   /* Guide p78 puts the mask first in OR, consistent with v62 BSET.15 AV. */
+   /* Guide p78 puts the mask first in OR, consistent with hardware BSET.15 AV. */
    case 1:out=y|mask;overflow=bit==15 && !(y&0x8000);break;
    case 2:out=y^mask;break;default:out=y&mask;}
    flags_alu(out,0,overflow);r[2+(hi&1)]=out;
@@ -380,41 +380,41 @@ uint32_t s9_step(void){
  else if(hi==0xf8 && (lo&0x1e)==2){if(lo&1)setreg((lo>>5)&7,pop());else push(r[(lo>>5)&7]);}
  else if((hi&0xfe)==0xfa)setreg(2+(hi&1),shift_value(r[(lo>>5)&7],(lo>>3)&3,(lo&7)+1,1));
  else if(hi==0xfc && (lo&0x80)){
-  if(lo&0x40){if((lo!=0xd5 && lo!=0xd6) || !v62_loop_guard_transfer(last_pc))io_write(lo&63,pop());}
+  if(lo&0x40){if((lo!=0xd5 && lo!=0xd6) || !loop_control_guard_transfer(last_pc))io_write(lo&63,pop());}
   else push(io_read(lo&63));
  }
- else if((w&0xff80)==0xfc00)v62_loop_do((lo>>6)&1u,lo&63u);
+ else if((w&0xff80)==0xfc00)loop_control_do((lo>>6)&1u,lo&63u);
  else if(hi==0xfd || hi==0xfe){
   uint16_t low=program_read(pc,1);pc=(pc+1)&0xffffffu;
   if(!status){
    if(hi==0xfd){
     uint16_t sp=io[0x18];push((uint16_t)pc);push((uint16_t)(pc>>16));
-    if(!status && v62_loop_active())v62_loop_call(sp,pc);
+    if(!status && loop_control_active())loop_control_call(sp,pc);
    }
    pc=((uint32_t)lo<<16)|low;
   }
  }
  else if(w==0xff40){
   uint16_t ret=pop();
-  if(!status){pc=(pc&0xff0000u)|ret;if(v62_loop_active())v62_loop_return();}
+  if(!status){pc=(pc&0xff0000u)|ret;if(loop_control_active())loop_control_return();}
  }
  else if(w==0xff42 || w==0xff41){
-  if(w==0xff41 && v62_loop_guard_transfer(last_pc))return status;
+  if(w==0xff41 && loop_control_guard_transfer(last_pc))return status;
   uint32_t high=pop();
   if(!status){
    uint16_t low=pop();
    if(!status){
     pc=((high&255)<<16)|low;
     if(w==0xff41)io[0x20]|=0x8000;
-    else if(v62_loop_active())v62_loop_return();
+    else if(loop_control_active())loop_control_return();
    }
   }
  }
- else if(w==0xfffc || w==0xfffe)v62_loop_end((w>>1)&1u);
+ else if(w==0xfffc || w==0xfffe)loop_control_end((w>>1)&1u);
  else if(w==0xffff){}
  else if(w==0xff01 || w==0xfffd || hi==0xfc)fail(S9_UNSUPPORTED,last_pc);
  else fail(S9_UNKNOWN_OPCODE,last_pc);
- if(!status && v62_loop_active())v62_loop_check_pc();
+ if(!status && loop_control_active())loop_control_check_pc();
  return status;
 }
 uint32_t s9_run(uint32_t budget){uint32_t before=steps;while((uint32_t)(steps-before)<budget&&!status)s9_step();return (uint32_t)(steps-before);}
@@ -442,6 +442,3 @@ uint32_t s9_event_get(uint32_t index,uint32_t field){
  uint32_t n=event_count<EVENT_CAP?event_count:EVENT_CAP,start=event_count>EVENT_CAP?event_count-EVENT_CAP:0;
  return index<n && field<8?events[(start+index)%EVENT_CAP][field]:0;
 }
-
-/* Explicitly selected runner; ordinary s9_run()/s9_step() are unchanged. */
-#include "s9-delay-accel.inc"

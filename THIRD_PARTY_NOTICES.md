@@ -9,7 +9,7 @@ repository does not relicense third-party material.
 
 | Reference | Use in this repository | License boundary |
 |---|---|---|
-| [jindroush/albituzka](https://github.com/jindroush/albituzka) | Selected instruction and fixed-ROM symbol-name cross-checks, including names recorded in `rom/sn95303/services.ts`. | Upstream identifies its project as MPL-2.0. This repository references selected names/semantics; the MPL license does not automatically cover or relicense this repository. No source file from that project was identified as imported in the current inspection. |
+| [jindroush/albituzka](https://github.com/jindroush/albituzka) | Selected instruction and fixed-ROM service-name cross-checks used during independent implementation. | Upstream identifies its project as MPL-2.0. This repository references selected semantics; the MPL license does not automatically cover or relicense this repository. No source file from that project was identified as imported in the current inspection. |
 | [entropia/tip-toi-reveng](https://github.com/entropia/tip-toi-reveng) | Public OID2 decoder example cited by the Learn page as a reference for the diagram's point arrangement. | Its repository root identifies an MIT license. The Learn page links to the reference; that link does not relicense its source. No source file from that project was identified as imported in the current inspection. |
 | SONiX SN95302FG/SN95303FG programming/user documentation | Factual instruction and register reference for the SN95302/SN95303 family. | The documentation remains the rights holder's material. This project does not redistribute the manual. Product and company names remain with their owners. |
 

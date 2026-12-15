@@ -1,6 +1,6 @@
 # SN95303 ROM HLE 模型
 
-本目录是针对一个固定 SN95303 ROM profile 的**部分宿主模拟模型**。它不包含 ROM 字节、不执行 ROM 镜像，也不直接驱动芯片的电气外设。当前 profile 记录 ROM 身份哈希，`hardwareValidated` 为 `false`。
+本目录是针对一个固定 SN95303 ROM profile 的**部分宿主模拟模型**。它不包含 ROM 字节、不执行 ROM 镜像，也不直接驱动芯片的电气外设。固件身份由调用方管理；内置 profile 只记录地址布局，`hardwareValidated` 为 `false`。
 
 ## 当前模拟范围
 

@@ -6,7 +6,10 @@ const OPTICAL_TX = 0x6a8,
   READ_WRAPPER = 0x31c,
   SETTLE_DELAY = 0x67d;
 
-export function createOriginalOpticalHle(core, gpio, { compatiblePeer = true } = {}) {
+export function createOriginalOpticalHle(core, gpio, { compatiblePeer, repeatWakeCaller } = {}) {
+  if (typeof compatiblePeer !== 'boolean') throw Error('optical HLE requires an explicit compatiblePeer policy');
+  if (compatiblePeer && (!Number.isInteger(repeatWakeCaller) || repeatWakeCaller < 0 || repeatWakeCaller > 0xffffff))
+    throw Error('compatible optical peer requires a repeatWakeCaller word address');
   const queue = [],
     events = [];
   let wakeSent = null,
@@ -87,9 +90,9 @@ export function createOriginalOpticalHle(core, gpio, { compatiblePeer = true } =
     },
     command(byte, caller, resultOut, statusOut) {
       if (!awake || ![0x56, 0x73, 0xa3, 0xac, 0xa6, 0x24].includes(byte)) return null;
-      // Original V013 may repeat wake after idle on the same wire. Route
-      // that reply through its original poll/parser instead of returning OID.
-      if (byte === 0x56 && caller === 0x41e95a && compatiblePeer) {
+      // A selected guest may repeat wake after idle on the same wire. Route
+      // that reply through its poll/parser instead of returning OID.
+      if (byte === 0x56 && caller === repeatWakeCaller && compatiblePeer) {
         if (!queue.length) enqueue({ upper: 0xa0000000, lower: 0xfff8 }, 'peer-wake-reply');
         events.push({ kind: 'repeat-wake', step: core.s9_get(2) >>> 0, caller, byte });
         core.s9_set(18, 1);

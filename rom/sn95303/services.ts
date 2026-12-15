@@ -1,10 +1,7 @@
 // 层2：固定 ROM 的唯一服务地址目录。这里没有 GPIO、业务名称或自动源码绑定。
 // 地址均为程序 word；证据不完整的 ABI 继续实验性，不因收录就成为稳定 API。
-import { sn95303Rom } from './profile.ts';
 export const romServiceProfile = {
-  schema: 'sn95303.rom-services.v1',
-  id: sn95303Rom.id,
-  romSha256: [sn95303Rom.low.sha256, sn95303Rom.high.sha256],
+  schema: 'sn95303.rom-services.v2',
   stableAutomaticBindings: false,
   completeClobbers: null,
   completeMemoryFootprint: null,
@@ -54,22 +51,6 @@ export const romServices = {
 } as const;
 export type RomServiceId = keyof typeof romServices;
 
-export const albituzkaAliases = {
-  'sd.readSector': { name: 'read_sector(wDevice,dwSector,pData)', evidence: 'same-address-and-independent-semantic-name' },
-  'file.read512': { name: 'FS_FReadSector(pData,pFile)', evidence: 'same-address-and-independent-semantic-name' },
-  'file.write512': { name: 'FS_FWriteSector(pData,pFile)', evidence: 'same-address-and-independent-semantic-name' },
-  'audio.status': { name: 'MP3_GetStatus()', evidence: 'same-address-and-independent-semantic-name' },
-  'audio.pause': { name: 'MP3_Pause_OnOff(pauseOn)', evidence: 'same-address-and-independent-semantic-name' },
-  'audio.setAttenuation': { name: 'SD_DAC_Volume_Control_stk(wVolume)', evidence: 'same-address-and-independent-semantic-name' },
-  'recording.adcIsr': { name: 'SD_AD_ISR', evidence: 'same-address-and-independent-semantic-name' },
-  'audio.dacIsr': { name: 'SD_DA_ISR', evidence: 'same-address-and-independent-semantic-name' },
-  'wav.status': { name: 'IMAADPCM_GetStatus()', evidence: 'same-address-and-independent-semantic-name' },
-  'time.delay': { name: 'delay_ms(milliseconds)', evidence: 'same-address-and-independent-semantic-name' },
-  'time.peerWait': {
-    name: 'nonabi_wait_multiples_of_1.4us(wCnt)_void',
-    evidence: 'same-address-and-independent-semantic-name'
-  }
-} as const satisfies Partial<Record<RomServiceId, { name: string; evidence: string }>>;
 export const romServiceByEntry = new Map<number, { id: RomServiceId } & (typeof romServices)[RomServiceId]>(
   (Object.entries(romServices) as [RomServiceId, (typeof romServices)[RomServiceId]][]).map(([id, s]) => [s.entry, { id, ...s }])
 );

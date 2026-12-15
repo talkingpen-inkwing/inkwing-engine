@@ -16,6 +16,8 @@ npm test
 
 The test packs the modules into `build/inkwing-engine-0.1.0.tgz`, installs them into a fresh Node project, and runs machine instructions using the installed WASM.
 
+The source tree is preparing a chip-only `0.2` preview while the integration branch remains versioned `0.1.0`. See the packaged README's migration section for caller-owned ROM identity, explicit HLE parameters, and native API changes. Existing stable consumers should remain pinned to `0.1.0` until they adopt that contract.
+
 ## Publish
 
 GitHub Actions tests and uploads the npm tarball for each build. To release the package version in `packages/engine/package.json`, push its matching tag such as `v0.1.0`. The workflow installs and tests the package first, then publishes that exact tarball to `latest`.

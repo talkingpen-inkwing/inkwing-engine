@@ -28,16 +28,6 @@ uint32_t s9_read(uint32_t space,uint32_t address);
 void s9_write(uint32_t space,uint32_t address,uint32_t value);
 uint32_t s9_step(void);
 uint32_t s9_run(uint32_t budget);
-/* Optional exact-loop summary. The host must establish all three conditions;
- * no contract (0) falls back to the original interpreter. Logical instruction
- * and IO/trace counts are preserved; skipped instructions are reported apart. */
-enum { S9_DELAY_STABLE_WDT_LATCH=1u, S9_DELAY_NO_ASYNC_EVENT=2u,
-       S9_DELAY_SKIPPABLE_HOOKS=4u, S9_DELAY_REQUIRED_CONTRACT=7u };
-uint32_t s9_try_delay_inner_accel(uint32_t budget,uint32_t contract);
-uint32_t s9_run_delay_accel(uint32_t budget,uint32_t contract);
-void s9_delay_accel_reset_stats(void);
-/* fields: 0 chunks, 1/2 skipped logical steps lo/hi, 3/4 WDT writes lo/hi */
-uint32_t s9_delay_accel_stat(uint32_t field);
 uint32_t s9_load_group(uint32_t group);
 uint32_t s9_trace_ptr(void);
 uint32_t s9_trace_capacity(void);
@@ -50,7 +40,7 @@ uint32_t s9_event_get(uint32_t index,uint32_t field); /* step, PC, kind, addr, v
 uint32_t s9_event_capacity(void);
 /* Check before a host IRQ changes PC, stack, or GIE. Sets S9_UNSUPPORTED
  * and returns 1 if the unqualified IRQ/loop interaction would be reached. */
-uint32_t s9_v62_loop_guard_irq(void);
+uint32_t s9_loop_guard_irq(void);
 void s9_clear_status(void);
 /* Access callbacks can model MMIO rather than patch firmware. Return 1 if handled. */
 typedef int (*s9_read_hook)(uint32_t space,uint32_t addr,uint16_t *value);

@@ -1,6 +1,6 @@
 # SN95303 ROM HLE models
 
-This directory contains **partial host-side models of selected calls** from one fixed SN95303 ROM profile. It does not contain ROM bytes, execute the ROM image, or drive the chip's electrical peripherals. The profile currently records ROM identity hashes; its `hardwareValidated` flag is false.
+This directory contains **partial host-side models of selected calls** from one fixed SN95303 ROM profile. It does not contain ROM bytes, execute the ROM image, or drive the chip's electrical peripherals. Firmware identity belongs to the caller; the bundled profile records address geometry only, and its `hardwareValidated` flag is false.
 
 ## What is modeled
 

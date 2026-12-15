@@ -1,4 +1,4 @@
-// 固定 v62 私有 SDK 录音 ABI 的显式模型。CPU、ADC16格FIFO、
+// 固定私有 SDK 录音 ABI 的显式模型。CPU、ADC16格FIFO、
 // 中断入栈和目标固件的save-all ISR继续执行；这里只有ROM服务被替代。
 // IMA算术对应当前VM的N-only分支语义，不代表芯片实测编码/时序。
 import { createRecordingImaEncoder, recordingWavHeader } from './recording-ima.mjs';

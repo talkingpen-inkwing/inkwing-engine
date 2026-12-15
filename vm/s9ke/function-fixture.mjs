@@ -2,7 +2,7 @@ import {readAsset,sha256,firmwareRoot as root} from './assets.mjs';
 const manifest=JSON.parse(new TextDecoder().decode(await readAsset(new URL('manifest.json',root))));
 const wasm=await readAsset(new URL('s9ke.wasm',root));
 export const coreSha256=sha256(wasm);
-if (coreSha256!==manifest.core.sha256) throw new Error('C1 VM core identity mismatch');
+if (coreSha256!==manifest.core.sha256) throw new Error('VM core identity mismatch');
 const compiled=await WebAssembly.compile(wasm);
 export async function createCore() {
   const instance=await WebAssembly.instantiate(compiled,{});
@@ -11,7 +11,7 @@ export async function createCore() {
 export async function runArtifact(artifact,{budget=200000,core:providedCore}={}) {
   if (!Number.isInteger(budget) || budget<1 || budget>10000000) throw new Error('VM budget must be 1..10000000 instructions');
   const core=providedCore ?? await createCore(), {layout,report}=artifact;
-  core.s9_reset(report.entryWord); core.s9_set(11,0); // no DSP, HAL, trace acceleration or V62 observers
+  core.s9_reset(report.entryWord); core.s9_set(11,0); // no DSP, HAL, trace acceleration or profile observers
   artifact.words.forEach((w,i)=>core.s9_write(0,layout.programBaseWord+i,w));
   const savedFrame=0x2468;
   core.s9_write(2,3,savedFrame); core.s9_write(2,0x18,layout.stackBaseWord);
