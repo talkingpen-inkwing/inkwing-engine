@@ -10,6 +10,8 @@ const files = [
     const path = 'vm/s9ke/native/' + name;
     return [path, path];
   }),
+  ['vm/s9ke/native/node-addon.c', 'vm/s9ke/native/node-addon.c'],
+  ['scripts/build-native.mjs', 'scripts/build-native.mjs'],
   ...['s9ke.wasm', 'manifest.json'].map(name => {
     const path = 'build/firmware/' + name;
     return [path, path];

@@ -15,9 +15,13 @@
     "access": "public",
     "registry": "https://registry.npmjs.org"
   },
+  "scripts": {
+    "install": "node scripts/build-native.mjs --optional"
+  },
   "files": [
     "compiler",
     "rom",
+    "scripts/build-native.mjs",
     "vm",
     "build/firmware/manifest.json",
     "build/firmware/s9ke.wasm",
@@ -30,6 +34,7 @@
     "./rom/sn95303/*.js": "./rom/sn95303/*.js",
     "./rom/sn95303/hle/*.mjs": "./rom/sn95303/hle/*.mjs",
     "./rom/sn95303/hle/*.js": "./rom/sn95303/hle/*.js",
+    "./node-cpu": "./vm/s9ke/node-cpu.mjs",
     "./vm/s9ke/*.mjs": "./vm/s9ke/*.mjs",
     "./vm/s9ke/*.js": "./vm/s9ke/*.js",
     "./vm/s9ke/native/*": "./vm/s9ke/native/*",

@@ -9,9 +9,11 @@
   "scripts": {
     "check": "tsc -p tsconfig.json",
     "build:wasm": "bash scripts/build-core-wasm.sh",
+    "build:native": "node scripts/build-native.mjs",
     "build": "npm run build:wasm && tsc -p tsconfig.engine.json && node scripts/stage-package.mjs",
     "pack:engine": "npm run build && npm pack ./build/engine --pack-destination build",
-    "test": "npm run pack:engine && node --test tests/package.test.mjs"
+    "test": "npm run pack:engine && node --test tests/package.test.mjs",
+    "test:native": "npm run build:native && node --test tests/native-node.test.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3"
