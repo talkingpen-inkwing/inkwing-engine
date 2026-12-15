@@ -83,6 +83,7 @@ jobs:
         env:
           ENGINE_VERSION: ${{ needs.test.outputs.version }}
           ENGINE_DIST_TAG: ${{ needs.test.outputs.dist_tag }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}
         run: |
           tarball="./build/inkwing-engine-$ENGINE_VERSION.tgz"
           test -f "$tarball"
