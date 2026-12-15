@@ -1,6 +1,6 @@
 {
   "name": "@inkwing/engine",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Inkwing S9KE CPU runtime and SN95303 ROM service interfaces",
   "type": "module",
   "license": "MIT",
