@@ -20,7 +20,7 @@ The remaining helpers parse FAT directory entries and names; they are not indepe
 
 `services.ts` is a curated table of 34 named entry points, not a complete ROM symbol/API list. `sd-abi.ts` separately records 40 storage-related entry descriptions; recording an address and argument width does **not** mean an HLE exists for it. The original ROM contains many internal routines and call paths outside these tables.
 
-The dispatcher only invokes handlers explicitly supplied by its caller. For example, the MMC-v2 service HLE in `inkwing-platform` does not register every entry in `services.ts`; `audio.dacIsr`, `file.error`, `file.seek` and `optical.read64` are not registered in that handler map. Other runtime paths may implement selected behavior through separate hooks, so coverage must always be stated for a named runtime/profile.
+The dispatcher invokes handlers supplied by the caller. A caller may register only the services it models and use separate hooks for selected behaviors. Describe coverage for each runtime and profile.
 
 HLE pass-through means a particular modeled call returned under its injected conditions. It does not prove complete MMC firmware behavior, arbitrary-ROM compatibility, native codec output, chip timing or physical-device behavior. Unsupported calls must remain visible and fail closed.
 

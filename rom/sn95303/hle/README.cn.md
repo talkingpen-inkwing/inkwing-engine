@@ -20,7 +20,7 @@
 
 `services.ts` 是精选的 34 个命名入口，不是完整 ROM 符号/API 清单。`sd-abi.ts` 另行记录 40 个存储相关入口描述；登记地址和参数字数**不代表已有 HLE**。原厂 ROM 中还有大量未列入这些表的内部函数和调用路径。
 
-dispatcher 只调用调用方显式提供的 handler。例如 `inkwing-platform` 的 MMC-v2 服务 HLE 没有注册 `services.ts` 中的所有入口；其 handler map 未注册 `audio.dacIsr`、`file.error`、`file.seek` 和 `optical.read64`。其他运行路径可能通过独立 hook 实现部分行为，因此覆盖情况必须注明具体 runtime/profile。
+dispatcher 只调用调用方提供的 handler。调用方可以按实际建模范围注册服务，并为个别行为提供独立 hook。覆盖范围需要注明对应的运行时和配置。
 
 某个 HLE 调用通过，只表示在注入条件下该调用模型返回了预期结果；不能据此声称完整 MMC 固件兼容、任意 ROM 兼容、原生 codec 输出、芯片时序或实物行为通过。未支持的调用必须明确暴露并 fail closed。
 
