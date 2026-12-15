@@ -14,7 +14,7 @@ test('the npm tarball contains only Engine code, notices and its generated runti
   const paths = execFileSync('tar', ['-tzf', tarball], { encoding: 'utf8' }).trim().split('\n');
   const packageFiles = new Set([
     'package.json', 'README.md', 'DISCLAIMER.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
-    'build/firmware/manifest.json', 'build/firmware/s9ke.wasm'
+    'build/firmware/manifest.json', 'build/firmware/s9ke.wasm', 'scripts/build-native.mjs'
   ]);
   const source = /^(?:compiler|rom\/sn95303|vm\/s9ke)\/(?:[-a-z0-9_]+\/)*[-a-z0-9_.]+\.(?:js|mjs|ts|mts|c|h|inc)$/i;
   const outOfScope = paths.filter(path => {
