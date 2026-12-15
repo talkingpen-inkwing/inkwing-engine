@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "allowJs": true,
+    "checkJs": false,
+    "declaration": true,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": ".",
+    "outDir": "build/engine"
+  },
+  "include": [
+    "compiler/encoder.ts",
+    "rom/sn95303/profile.ts",
+    "rom/sn95303/services.ts",
+    "rom/sn95303/file.ts",
+    "rom/sn95303/hle/*.ts",
+    "rom/sn95303/hle/*.mjs",
+    "vm/s9ke/*.mjs",
+    "vm/s9ke/*.js"
+  ]
+}

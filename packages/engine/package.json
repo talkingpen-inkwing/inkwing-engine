@@ -1,0 +1,39 @@
+{
+  "name": "@inkwing/engine",
+  "version": "0.1.0",
+  "description": "Inkwing S9KE CPU runtime and SN95303 ROM service interfaces",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/talkingpen-inkwing/inkwing-engine.git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "files": [
+    "compiler",
+    "rom",
+    "vm",
+    "build/firmware/manifest.json",
+    "build/firmware/s9ke.wasm",
+    "DISCLAIMER.md",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "exports": {
+    ".": "./vm/s9ke/function-fixture.mjs",
+    "./compiler/encoder.js": "./compiler/encoder.js",
+    "./rom/sn95303/*.js": "./rom/sn95303/*.js",
+    "./rom/sn95303/hle/*.mjs": "./rom/sn95303/hle/*.mjs",
+    "./rom/sn95303/hle/*.js": "./rom/sn95303/hle/*.js",
+    "./vm/s9ke/*.mjs": "./vm/s9ke/*.mjs",
+    "./vm/s9ke/*.js": "./vm/s9ke/*.js",
+    "./vm/s9ke/native/*": "./vm/s9ke/native/*",
+    "./build/firmware/manifest.json": "./build/firmware/manifest.json",
+    "./build/firmware/s9ke.wasm": "./build/firmware/s9ke.wasm"
+  }
+}
