@@ -42,15 +42,25 @@ jobs:
           const data = JSON.parse(readFileSync(path, 'utf8'));
           const baseVersion = /^\d+\.\d+\.\d+$/;
           if (!baseVersion.test(data.version)) throw Error('The package needs a stable base version');
+          const base = data.version;
           let tag = '';
           if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch') {
-            data.version += `-preview.${process.env.GITHUB_RUN_ID}.${process.env.GITHUB_RUN_ATTEMPT}`;
-            writeFileSync(path, JSON.stringify(data, null, 2) + '\n');
+            data.version = `${base}-preview.${process.env.GITHUB_RUN_ID}.${process.env.GITHUB_RUN_ATTEMPT}`;
             tag = 'preview';
           } else if (process.env.GITHUB_REF_TYPE === 'tag') {
-            if (process.env.GITHUB_REF_NAME !== 'v' + data.version) throw Error('Git tag and package version differ');
-            tag = 'latest';
+            const version = process.env.GITHUB_REF_NAME.slice(1);
+            const previewPrefix = base + '-preview.';
+            const previewSuffix = /^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*))*$/;
+            if (version === base) {
+              tag = 'latest';
+            } else if (version.startsWith(previewPrefix) && previewSuffix.test(version.slice(previewPrefix.length))) {
+              data.version = version;
+              tag = 'preview';
+            } else {
+              throw Error('Git tag and package version differ');
+            }
           }
+          if (data.version !== base) writeFileSync(path, JSON.stringify(data, null, 2) + '\n');
           appendFileSync(process.env.GITHUB_OUTPUT, `version=${data.version}\ndist_tag=${tag}\n`);
           JS
       - run: npm ci
