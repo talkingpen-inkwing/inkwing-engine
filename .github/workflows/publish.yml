@@ -5,6 +5,7 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,6 +13,9 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      dist_tag: ${{ steps.release.outputs.dist_tag }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -29,6 +33,26 @@ jobs:
           sha256sum --check <<< "52640dde13599bf127a95499e61d6d640256119456d1af8897ab6725bcf3d89c  $archive"
           tar -xzf "$archive" -C "$RUNNER_TEMP"
           echo "WASM_CC=$RUNNER_TEMP/wasi-sdk-25.0-x86_64-linux/bin/clang" >> "$GITHUB_ENV"
+      - id: release
+        name: Select the package version
+        run: |
+          node --input-type=module <<'JS'
+          import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+          const path = 'packages/engine/package.json';
+          const data = JSON.parse(readFileSync(path, 'utf8'));
+          const baseVersion = /^\d+\.\d+\.\d+$/;
+          if (!baseVersion.test(data.version)) throw Error('The package needs a stable base version');
+          let tag = '';
+          if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch') {
+            data.version += `-preview.${process.env.GITHUB_RUN_ID}.${process.env.GITHUB_RUN_ATTEMPT}`;
+            writeFileSync(path, JSON.stringify(data, null, 2) + '\n');
+            tag = 'preview';
+          } else if (process.env.GITHUB_REF_TYPE === 'tag') {
+            if (process.env.GITHUB_REF_NAME !== 'v' + data.version) throw Error('Git tag and package version differ');
+            tag = 'latest';
+          }
+          appendFileSync(process.env.GITHUB_OUTPUT, `version=${data.version}\ndist_tag=${tag}\n`);
+          JS
       - run: npm ci
       - run: npm run check
       - run: npm test
@@ -39,7 +63,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: github.repository == 'talkingpen-inkwing/inkwing-engine' && startsWith(github.ref, 'refs/tags/v')
+    if: github.repository == 'talkingpen-inkwing/inkwing-engine' && needs.test.outputs.dist_tag != ''
     needs: test
     runs-on: ubuntu-latest
     permissions:
@@ -56,8 +80,10 @@ jobs:
           name: engine-npm
           path: build
       - name: Publish the tested tarball
+        env:
+          ENGINE_VERSION: ${{ needs.test.outputs.version }}
+          ENGINE_DIST_TAG: ${{ needs.test.outputs.dist_tag }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          tarball="./build/inkwing-engine-$version.tgz"
+          tarball="./build/inkwing-engine-$ENGINE_VERSION.tgz"
           test -f "$tarball"
-          npm publish "$tarball" --access public
+          npm publish "$tarball" --access public --tag "$ENGINE_DIST_TAG"

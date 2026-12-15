@@ -18,6 +18,8 @@ The test packs the modules into `build/inkwing-engine-0.1.0.tgz`, installs them 
 
 ## Publish
 
-GitHub Actions tests and uploads the npm tarball for each build. A version tag such as `v0.1.0` publishes the tested tarball to npmjs.org once npm authorizes the workflow.
+GitHub Actions tests and uploads the npm tarball for each build. To release the package version in `packages/engine/package.json`, push its matching tag such as `v0.1.0`. The workflow installs and tests the package first, then publishes that exact tarball to `latest`.
+
+For a preview, run the workflow from the feature branch in GitHub Actions. The job uses a version such as `0.1.0-preview.12345.1` and publishes it with the `preview` dist-tag. Use `npm install @inkwing/engine@preview` for the newest preview or pin its full version for reproducible builds.
 
 For an unpublished package, the maintainer with access to the `@inkwing` scope completes the initial publication. Set the npm Trusted Publisher to organization `talkingpen-inkwing`, repository `inkwing-engine`, workflow `publish.yml`, and allow direct publication. Start tag-based publishing with the next available version after this setup.
